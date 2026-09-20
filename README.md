@@ -37,9 +37,10 @@ Deploy only dist to an HTTPS static host that supports the supplied _headers fil
 - eosb-calculator_0720.html: semantic page structure and original route.
 - assets/styles.css: shared design tokens, responsive layout and light/dark themes.
 - assets/app.js: original financial formulas, strict validation, bilingual UI and PDF export.
+- assets/gosi.js: shared GOSI calculation with the 45,000 SAR threshold, fixed 4,387.50 SAR monthly cap, payable-day proration and exact decimal ROUND_HALF_UP rounding.
 - assets/vendor: pinned PDF library with integrity protection and license.
 - server.cjs / _headers: public-file allowlist and header policy.
 - docs/SECURITY-AUDIT.md: findings, remediation log, Phase 1 gate and deployment limits.
 - docs/VALIDATION.md: design changes and final verification results.
 
-The existing calculation formulas and legal notes were preserved. Estimates are not legal certification. The PDF template remains English in both interface languages, with SAR amounts and seven editable employee/bank fields.
+The GOSI calculation follows the requested cap rule: basic salary plus housing at or above 45,000 SAR uses a fixed monthly contribution of 4,387.50 SAR regardless of the selected percentage. Below the threshold the selected percentage applies. Both paths prorate by payable days/calendar days, then round half-up to two decimals. The shared function accepts days worked directly (including zero and fractional days); the calculator derives payable days from employment dates. Other calculation formulas and legal notes are unchanged. Estimates are not legal certification. The PDF template remains English in both interface languages, with SAR amounts and seven editable employee/bank fields.

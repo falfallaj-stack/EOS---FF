@@ -1,6 +1,12 @@
 # Phase 2 execution and validation
 
-Phase 2 started only after the Phase 1 security suite passed (5/5) and npm audit returned zero known vulnerabilities. Final expanded suite: **8/8 test groups passed**.
+Phase 2 started only after the Phase 1 security suite passed (5/5) and npm audit returned zero known vulnerabilities. Initial redesign suite: **8/8 test groups passed**. After the requested GOSI cap update, the combined unit/browser suite passes **16/16 test groups**.
+
+## GOSI cap update
+
+The shared `assets/gosi.js` function accepts basic salary, housing allowance, calendar days in the month, payable days and the existing GOSI percentage. At a base of 45,000 SAR or more it uses a fixed monthly deduction of 4,387.50 SAR, regardless of the percentage. Below that threshold, the selected percentage applies to the actual base. Both branches prorate before rounding. Decimal ratios and BigInt arithmetic implement ROUND_HALF_UP at the final cent without prematurely rounding the daily rate.
+
+Seven unit-test groups cover the exact threshold, above-threshold full/partial months, below-threshold full/partial months, all calendar month lengths including leap February, half-cent rounding, zero/fractional payable days, and invalid inputs. A browser integration group verifies six fixtures against displayed GOSI and net pay, including mid-month hiring and termination. PDF export checks now exercise the cap in both interface languages. English and Arabic explanatory text, the server allowlist and static build include the new module. No dependencies were added.
 
 ## Design changes by file
 
@@ -35,4 +41,4 @@ Phase 2 started only after the Phase 1 security suite passed (5/5) and npm audit
 
 Desktop light and Arabic mobile dark screenshots were visually inspected. Additional captured combinations are in docs/screenshots. Automated accessibility checks do not substitute for a complete assistive-technology audit. Tested browser: isolated Playwright Chromium; Safari/Firefox were not tested.
 
-No original routes or API endpoints were removed. The original project had no API endpoints. Calculation, editing, language switching, and PDF workflows pass after redesign. Original legal text and calculation formulas remain business assumptions rather than newly verified legal advice.
+No original routes or API endpoints were removed. The original project had no API endpoints. Calculation, editing, language switching, and PDF workflows pass after redesign and the GOSI update. Other calculation formulas and legal notes remain unchanged business assumptions rather than newly verified legal advice.

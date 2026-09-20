@@ -8,6 +8,7 @@ const publicFiles = new Map([
   ['/eosb-calculator_0720.html', ['eosb-calculator_0720.html', 'text/html; charset=utf-8']],
   ['/assets/styles.css', ['assets/styles.css', 'text/css; charset=utf-8']],
   ['/assets/app.js', ['assets/app.js', 'text/javascript; charset=utf-8']],
+  ['/assets/gosi.js', ['assets/gosi.js', 'text/javascript; charset=utf-8']],
   ['/assets/vendor/pdf-lib.min.js', ['assets/vendor/pdf-lib.min.js', 'text/javascript; charset=utf-8']]
 ]);
 function createServer(){

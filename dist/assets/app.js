@@ -24,7 +24,7 @@ const STRINGS = {
     gosiPercentageLabel: "GOSI deduction percentage (%)",
     gosiPercentagePlaceholder: "e.g. 9",
     gosiDeductionResultLabel: "GOSI deduction",
-    gosiDeductionHint: "GOSI deduction = (GOSI salary × percentage) ÷ days in the leaving month × days worked.",
+    gosiDeductionHint: "At a GOSI salary of SAR 45,000 or more, the monthly deduction is SAR 4,387.50 regardless of percentage. Otherwise, salary × percentage applies. Prorated by payable days in the month and rounded to two decimals.",
     vacationBalanceLabel: "Vacation balance (days)",
     vacationBalancePlaceholder: "e.g. 15",
     vacationBalanceHint: "Calculated as monthly wage ÷ 30 × unused vacation days.",
@@ -97,7 +97,7 @@ const STRINGS = {
     gosiPercentageLabel: "نسبة خصم التأمينات (%)",
     gosiPercentagePlaceholder: "مثال: 9",
     gosiDeductionResultLabel: "خصم التأمينات",
-    gosiDeductionHint: "خصم التأمينات = (راتب التأمينات × النسبة) ÷ عدد أيام شهر المغادرة × عدد أيام العمل.",
+    gosiDeductionHint: "عندما يبلغ راتب التأمينات 45,000 ريال أو أكثر، يكون الخصم الشهري 4,387.50 ريال بغض النظر عن النسبة. فيما دون ذلك تُطبق النسبة على الراتب. يُحتسب الخصم بحسب أيام الاستحقاق في الشهر ويُقرب إلى منزلتين عشريتين.",
     vacationBalanceLabel: "رصيد الإجازات (بالأيام)",
     vacationBalancePlaceholder: "مثال: 15",
     vacationBalanceHint: "يُحتسب كالتالي: الأجر الشهري ÷ 30 × أيام الإجازة غير المستخدمة.",
@@ -336,10 +336,13 @@ function runCalculation(){
   const lastEntitlementSalary = (wage / daysInFinalMonth) * workedDaysInFinalMonth;
   const basicSalary = wage / 1.35;
   const housingAllowance = basicSalary * 0.25;
-  const gosiSalary = basicSalary + housingAllowance;
-  const monthlyGosiDeduction = gosiSalary * (gosiPercentage / 100);
-  const dailyGosiDeduction = monthlyGosiDeduction / daysInFinalMonth;
-  const gosiDeduction = dailyGosiDeduction * workedDaysInFinalMonth;
+  const gosiDeduction = Gosi.calculateGosiContribution({
+    basic_salary:basicSalary,
+    housing_allowance:housingAllowance,
+    days_in_month:daysInFinalMonth,
+    days_worked:workedDaysInFinalMonth,
+    gosi_percentage:gosiPercentage
+  });
   const netPayable = finalAmount + vacationBalanceAmount + additionalIncome + lastEntitlementSalary - otherDeductions - gosiDeduction;
 
   document.getElementById('durationText').textContent = `${y} ${s.yearsWord}, ${m} ${s.monthsWord}, ${d} ${s.daysWord}`;

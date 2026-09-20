@@ -73,9 +73,11 @@ test('no third-party requests, no CSP violations, injected scripts are blocked',
 });
 test('stale results hidden and PDF works in both languages', async () => {
   const p = await page();
+  await p.fill('#wage','48600'); // Basic + housing = 45,000, including capped PDF exports.
   for(const lang of ['en','ar']){
     if(lang==='ar') await p.click('#langToggle');
     await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+    assert.match(await p.locator('#gosiDeductionVal').textContent(),/4,387\.50/);
     const downloadPromise = p.waitForEvent('download');
     await p.click('#pdfExportBtn');
     const download=await downloadPromise;
@@ -87,6 +89,28 @@ test('stale results hidden and PDF works in both languages', async () => {
   }
   await p.locator('#wage').fill('9000');
   assert.equal(await p.locator('#result').isVisible(),false);
+  await p.close();
+});
+
+test('GOSI cap reaches the statement and net pay for full months, terminations and new hires', async () => {
+  const p = await page();
+  await p.selectOption('#reason','termination_cause'); // Isolate salary minus GOSI in net pay.
+  for(const fixture of [
+    {wage:'48600',start:'2020-01-01',end:'2024-12-31',deduction:'4,387.50',net:'44,212.50'},
+    {wage:'54000',start:'2020-01-01',end:'2024-12-31',deduction:'4,387.50',net:'49,612.50'},
+    {wage:'54000',start:'2020-01-01',end:'2024-12-15',deduction:'2,122.98',net:'24,006.05'},
+    {wage:'54000',start:'2024-12-17',end:'2024-12-31',deduction:'2,122.98',net:'24,006.05'},
+    {wage:'54000',start:'2024-02-16',end:'2024-02-29',deduction:'2,118.10',net:'23,950.87'},
+    {wage:'40500',start:'2020-01-01',end:'2024-12-31',deduction:'3,375.00',net:'37,125.00'}
+  ]){
+    await p.fill('#wage',fixture.wage);
+    await p.fill('#startDate',fixture.start);
+    await p.fill('#endDate',fixture.end);
+    await p.fill('#gosiPercentage','9');
+    await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+    assert.equal(await p.locator('#gosiDeductionVal').textContent(),'- SAR '+fixture.deduction);
+    assert.equal(await p.locator('#totalVal').textContent(),'SAR '+fixture.net);
+  }
   await p.close();
 });
 

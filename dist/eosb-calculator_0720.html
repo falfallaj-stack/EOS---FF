@@ -8,6 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>End-of-Service Benefit Calculator — Saudi Labor Law</title>
 <script defer src="assets/vendor/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
+<script defer src="assets/gosi.js"></script>
 <script defer src="assets/app.js"></script>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
@@ -215,7 +216,7 @@
     </div>
 
     <p class="hint" id="lastEntitlementHint">Total salary ÷ days in the final month × days worked in that month.</p>
-    <p class="hint" id="gosiDeductionHint">GOSI deduction = (GOSI salary × percentage) ÷ days in the leaving month × days worked.</p>
+    <p class="hint" id="gosiDeductionHint">At a GOSI salary of SAR 45,000 or more, the monthly deduction is SAR 4,387.50 regardless of percentage. Otherwise, salary × percentage applies. Prorated by payable days in the month and rounded to two decimals.</p>
 
     <div class="factor-note" id="factorNote">
       <svg aria-hidden="true" id="factorIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
