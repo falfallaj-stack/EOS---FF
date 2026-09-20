@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Estimate your Saudi end-of-service benefit, final salary and deductions. A private, bilingual calculator with downloadable statements.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>End-of-Service Benefit Calculator — Saudi Labor Law</title>
+<script defer src="assets/vendor/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
+<script defer src="assets/app.js"></script>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#serviceForm" id="skipLink">Skip to calculator</a>
+<div class="wrap">
+  <nav class="topbar" aria-label="Main navigation">
+    <a class="brand" href="#" aria-label="EOSB calculator"><span class="brand-mark" aria-hidden="true">E.</span><span id="brandName">Service benefits</span></a>
+    <div class="nav-actions"><button class="lang-toggle-btn" id="themeToggle" type="button" aria-pressed="false">Dark mode</button><button class="lang-toggle-btn" id="langToggle" type="button">العربية</button></div>
+  </nav>
+
+  <header>
+    <div class="lang-row">
+      <span class="tag" id="eyebrow" dir="rtl">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1z"/><path d="M14 3.5v4h4"/></svg>
+        <span id="eyebrowText">مكافأة نهاية الخدمة</span>
+      </span>
+
+    </div>
+    <h1 id="mainTitle">End-of-service benefit calculator</h1>
+    <p class="sub" id="subTitle">Estimate what's owed under the Saudi Labor Law when employment ends — for termination, contract expiry, or resignation.</p>
+  </header>
+
+  <main class="calculator-layout">
+  <form class="panel service-panel" id="serviceForm" novalidate aria-labelledby="serviceDetailsHeading">
+    <div class="panel-heading"><span class="section-number" aria-hidden="true">01</span><h2 id="serviceDetailsHeading">Service details</h2></div>
+
+    <div class="row">
+      <div class="field">
+        <label for="startDate" id="startDateLabel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M3.5 10h17"/></svg>
+          <span id="startDateLabelText">Employment start date</span>
+        </label>
+        <input type="date" id="startDate" required min="1900-01-01" max="2199-12-31">
+      </div>
+      <div class="field">
+        <label for="endDate" id="endDateLabel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M3.5 10h17"/></svg>
+          <span id="endDateLabelText">Last working day</span>
+        </label>
+        <input type="date" id="endDate" required min="1900-01-01" max="2199-12-31">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field full">
+        <span class="period-chip muted" id="livePeriod">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+          <span id="livePeriodText">Enter both dates above to see the employment period.</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field full">
+        <label for="reason" id="reasonLabel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1z"/><path d="M14 3.5v4h4"/><path d="M9 13h6M9 16.5h6"/></svg>
+          <span id="reasonLabelText">How did employment end?</span>
+        </label>
+        <div class="select-wrap">
+          <select id="reason">
+            <option value="employer_termination" id="optEmployerTermination">Terminated by employer (not for cause)</option>
+            <option value="contract_end" id="optContractEnd">Fixed-term contract ended / not renewed</option>
+            <option value="resignation" id="optResignation">Employee resigned</option>
+            <option value="termination_cause" id="optTerminationCause">Dismissed for cause (Article 80)</option>
+            <option value="special_resignation" id="optSpecialResignation">Resigned — marriage or childbirth exception</option>
+          </select>
+          <svg aria-hidden="true" class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field full">
+        <label for="wage" id="wageLabel">Total salary (SAR)</label>
+        <div class="input-wrap">
+          <svg aria-hidden="true" class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10c0-1.1 1-2 2.5-2s2.5.7 2.5 1.7c0 2.3-5 1-5 3.3 0 1 .9 1.8 2.5 1.8s2.5-.8 2.5-1.8"/></svg>
+          <input type="number" id="wage" aria-describedby="wageHint" required max="1000000000" min="0" step="0.01" placeholder="e.g. 8000">
+        </div>
+        <span class="hint" id="wageHint">Used for EOSB, vacation balance, and final-month salary calculations.</span>
+      </div>
+    </div>
+
+    <details class="salary-details"><summary id="salarySummary">View salary breakdown</summary>
+    <div class="row">
+      <div class="field full">
+        <h3 id="salaryBreakdownHeading">Total salary breakdown</h3>
+        <div class="salary-breakdown" aria-live="polite">
+          <div class="breakdown-item">
+            <span id="basicSalaryLabel">Basic salary (Total salary ÷ 1.35)</span>
+            <strong id="basicSalaryVal">SAR 0.00</strong>
+          </div>
+          <div class="breakdown-item">
+            <span id="housingAllowanceLabel">Housing allowance (Basic salary × 0.25)</span>
+            <strong id="housingAllowanceVal">SAR 0.00</strong>
+          </div>
+          <div class="breakdown-item">
+            <span id="transportationAllowanceLabel">Transportation allowance (Basic salary × 0.10)</span>
+            <strong id="transportationAllowanceVal">SAR 0.00</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </details>
+    <details class="adjustments" open><summary id="adjustmentsSummary">Additional pay & deductions</summary>
+    <div class="row">
+      <div class="field">
+        <label for="vacationBalance" id="vacationBalanceLabel">Vacation balance (days)</label>
+        <input type="number" id="vacationBalance" aria-describedby="vacationBalanceHint" max="36500" min="0" step="0.01" placeholder="e.g. 15">
+        <span class="hint" id="vacationBalanceHint">Calculated as monthly wage ÷ 30 × unused vacation days.</span>
+      </div>
+      <div class="field">
+        <label for="otherDeductions" id="otherDeductionsLabel">Other deductions (SAR)</label>
+        <input type="number" id="otherDeductions" max="1000000000" min="0" step="0.01" placeholder="e.g. 500">
+      </div>
+      <div class="field full">
+        <label for="additionalIncome" id="additionalIncomeLabel">Additional income / compensation (SAR)</label>
+        <input type="number" id="additionalIncome" max="1000000000" min="0" step="0.01" placeholder="e.g. 1000">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field full">
+        <h3 id="gosiSalaryHeading">GOSI salary</h3>
+        <div class="gosi-breakdown">
+          <div class="breakdown-item">
+            <span id="gosiSalaryLabel">GOSI salary (Basic salary + Housing allowance)</span>
+            <strong id="gosiSalaryVal">SAR 0.00</strong>
+          </div>
+          <div class="field">
+            <label for="gosiPercentage" id="gosiPercentageLabel">GOSI deduction percentage (%)</label>
+            <input type="number" id="gosiPercentage" aria-describedby="gosiSalaryHint" min="0" max="100" step="0.01" placeholder="e.g. 9">
+            <span class="hint" id="gosiSalaryHint">GOSI salary is calculated from Basic salary + Housing allowance.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </details>
+    <button id="calcBtn" type="submit">Calculate benefit</button>
+    <p id="error" role="alert"></p>
+    <p class="privacy-note" id="privacyNote">Your numbers stay in this browser. Nothing is uploaded or saved.</p>
+  </form>
+
+  <aside class="statement-column" aria-label="Benefit statement">
+  <section class="panel empty-state" id="emptyState" aria-labelledby="emptyTitle">
+    <span class="section-number" aria-hidden="true">02</span>
+    <h2 id="emptyTitle">A clearer view of your final pay.</h2>
+    <p id="emptyDescription">Add your service details to see your benefit, final salary, and deductions in one statement.</p>
+    <div class="empty-ledger" aria-hidden="true"><span>01</span><span id="emptyLine1">Service benefit</span><span>—</span><span>02</span><span id="emptyLine2">Salary & additional pay</span><span>—</span><span>03</span><span id="emptyLine3">Deductions</span><span>—</span></div>
+    <div class="estimate-note" id="estimateNote">An estimate for your next conversation with HR.</div>
+  </section>
+  <section class="panel" id="result" aria-labelledby="estimatedStatementHeading" tabindex="-1">
+    <div class="statement-head">
+      <h2 id="estimatedStatementHeading">Estimated statement</h2>
+      <span class="period-chip" id="durationChip">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        <span id="durationText"></span>
+      </span>
+    </div>
+
+    <div class="total-figure">
+      <div class="label" id="totalLabel">Estimated payable amount</div>
+      <div class="value" id="totalVal">SAR 0.00</div>
+    </div>
+
+    <div class="ledger">
+      <div class="ledger-row">
+        <span class="label" id="firstFiveLabel">First 5 years — half a month's wage per year</span>
+        <span class="value" id="firstFiveVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="remainingLabel">Years beyond 5 — one month's wage per year</span>
+        <span class="value" id="remainingVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="fullLabel">Full entitlement (Article 84)</span>
+        <span class="value" id="fullVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="calculatedRewardLabel">Calculated reward</span>
+        <span class="value" id="calculatedRewardVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="vacationBalanceResultLabel">Vacation balance</span>
+        <span class="value" id="vacationBalanceVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="additionalIncomeResultLabel">Additional income / compensation</span>
+        <span class="value" id="additionalIncomeVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="otherDeductionsResultLabel">Other deductions</span>
+        <span class="value" id="otherDeductionsVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="lastEntitlementSalaryLabel">Last entitlement salary</span>
+        <span class="value" id="lastEntitlementSalaryVal"></span>
+      </div>
+      <div class="ledger-row">
+        <span class="label" id="gosiDeductionResultLabel">GOSI deduction</span>
+        <span class="value" id="gosiDeductionVal"></span>
+      </div>
+    </div>
+
+    <p class="hint" id="lastEntitlementHint">Total salary ÷ days in the final month × days worked in that month.</p>
+    <p class="hint" id="gosiDeductionHint">GOSI deduction = (GOSI salary × percentage) ÷ days in the leaving month × days worked.</p>
+
+    <div class="factor-note" id="factorNote">
+      <svg aria-hidden="true" id="factorIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+      <span id="factorNoteText"></span>
+    </div>
+
+    <button id="pdfExportBtn" type="button">Export as PDF</button>
+  </section>
+  <p class="statement-footnote" id="statementFootnote">SAR · Saudi riyal</p>
+  </aside>
+  </main>
+
+  <footer>
+    <details class="legal-notes"><summary id="legalSummary">Calculation notes & important assumptions</summary>
+    <p class="basis" id="basisText">Based on Articles 84, 85 and 87 (accrual formula, resignation entitlement, and pro-rata service). This is an estimate for guidance, not a legal or HRSD-certified figure.</p>
+    <p id="footerIntro">Read before relying on this figure:</p>
+    <ul>
+      <li id="li1">Resignation tiers (under 2 / 2–5 / 5–10 / 10+ years) are based on completed years of service. If your case falls within days of a threshold, confirm the exact date arithmetic separately.</li>
+      <li id="li2">Article 80 lets an employer dismiss without end-of-service pay only for the specific causes it lists. If your dismissal letter doesn't clearly invoke one of those causes, the standard Article 84 entitlement likely still applies.</li>
+      <li id="li3">Separately, Article 93 caps total deductions from final dues (loans, etc.) at 50% of wage — this tool doesn't calculate other deductions.</li>
+      <li id="li4">For a binding figure, confirm through HRSD, Qiwa, or your HR/legal team.</li>
+    </ul>
+    </details>
+    <div class="footer-bottom"><span id="footerBrand">Service benefits calculator</span><span id="footerPrivacy">Private by design. Calculated on your device.</span></div>
+  </footer>
+
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,151 @@
+const {test, before, after} = require('node:test');
+const assert = require('node:assert/strict');
+const {chromium} = require('@playwright/test');
+const {createServer} = require('../server.cjs');
+let server, browser, base;
+before(async () => {
+  server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch({headless:true});
+});
+after(async () => { await browser?.close(); await new Promise(resolve => server?.close(resolve)); });
+async function page(){
+  const context = await browser.newContext({reducedMotion:'reduce'});
+  const p = await context.newPage();
+  await p.goto(base + '/eosb-calculator_0720.html');
+  await p.locator('#wage').fill('8000');
+  await p.locator('#startDate').fill('2020-01-01');
+  await p.locator('#endDate').fill('2024-12-31');
+  return p;
+}
+test('security headers, route preservation, private files and methods', async () => {
+  const response = await fetch(base + '/eosb-calculator_0720.html');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(response.headers.get('strict-transport-security'), /max-age=31536000/);
+  for(const file of ['/.env','/package.json','/server.cjs','/.git/config','/assets/../package.json','/%2e%2e/package.json']){
+    assert.equal((await fetch(base + file)).status,404);
+  }
+  assert.equal((await fetch(base, {method:'POST'})).status,405);
+});
+test('all five reasons retain expected five-year rewards, including Arabic', async () => {
+  const p = await page();
+  const cases = {employer_termination:20000, contract_end:20000, resignation:13333.33, termination_cause:0, special_resignation:20000};
+  for(const [reason, reward] of Object.entries(cases)){
+    await p.selectOption('#reason',reason); await p.click('#calcBtn');
+    await p.locator('#result.show').waitFor();
+    assert.equal(await p.locator('#calculatedRewardVal').textContent(), 'SAR '+reward.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+  }
+  await p.click('#langToggle');
+  assert.equal(await p.locator('html').getAttribute('dir'),'rtl');
+  assert.match(await p.locator('#calculatedRewardVal').textContent(), /20,000.00/);
+  await p.close();
+});
+test('rejects malformed, negative, infinite, over-limit values and unknown reasons', async () => {
+  const p = await page();
+  for(const [id,value] of [['wage','1e309'],['wage','1000000001'],['wage','-1'],['wage','12abc'],['vacationBalance','-1'],['gosiPercentage','101'],['additionalIncome','1e309'],['otherDeductions','1000000001'],['vacationBalance','36501']]){
+    await p.evaluate(({id,value}) => {const el=document.getElementById(id); el.type='text'; el.value=value;}, {id,value});
+    await p.click('#calcBtn');
+    assert.equal(await p.locator('#error').isVisible(),true, `${id}: ${value}`);
+    assert.equal(await p.locator('#result').isVisible(),false);
+    await p.evaluate(id => {document.getElementById(id).value=id==='wage'?'8000':'0';},id);
+  }
+  assert.equal(await p.evaluate(() => readDate('2023-02-29')),null);
+  await p.evaluate(() => {const option = new Option('bad','bad'); document.getElementById('reason').add(option); document.getElementById('reason').value='bad';});
+  await p.click('#calcBtn'); assert.equal(await p.locator('#error').isVisible(),true);
+  await p.close();
+});
+test('no third-party requests, no CSP violations, injected scripts are blocked', async () => {
+  const p = await browser.newPage(); const requests=[];
+  p.on('request', r=>requests.push(r.url()));
+  await p.goto(base);
+  await p.evaluate(() => {window.cspViolations=[]; document.addEventListener('securitypolicyviolation',e=>window.cspViolations.push(e.violatedDirective));});
+  await p.locator('#wage').fill('8000');
+  assert.equal(await p.evaluate(() => typeof PDFLib.PDFDocument),'function');
+  assert.deepEqual(await p.evaluate(() => window.cspViolations),[]);
+  await p.evaluate(() => {const s=document.createElement('script');s.textContent='window.injected=true';document.body.append(s);});
+  assert.equal(await p.evaluate(() => window.injected),undefined);
+  assert.ok(requests.every(url=>url.startsWith(base)));
+  await p.close();
+});
+test('stale results hidden and PDF works in both languages', async () => {
+  const p = await page();
+  for(const lang of ['en','ar']){
+    if(lang==='ar') await p.click('#langToggle');
+    await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+    const downloadPromise = p.waitForEvent('download');
+    await p.click('#pdfExportBtn');
+    const download=await downloadPromise;
+    assert.equal(download.suggestedFilename(),'EOS-Benefit-Statement.pdf');
+    const bytes=require('node:fs').readFileSync(await download.path());
+    const {PDFDocument}=require('pdf-lib'); const pdf=await PDFDocument.load(bytes);
+    assert.equal(pdf.getForm().getFields().length,7);
+    assert.equal(pdf.getPageCount(),1);
+  }
+  await p.locator('#wage').fill('9000');
+  assert.equal(await p.locator('#result').isVisible(),false);
+  await p.close();
+});
+
+test('salary adjustments, resignation thresholds and keyboard submission', async () => {
+  const p = await page();
+  await p.fill('#vacationBalance','15');
+  await p.fill('#additionalIncome','1000');
+  await p.fill('#otherDeductions','500');
+  await p.fill('#gosiPercentage','9');
+  await p.locator('#gosiPercentage').press('Enter');
+  await p.locator('#result.show').waitFor();
+  assert.equal(await p.locator('#totalVal').textContent(),'SAR 31,833.33');
+  await p.selectOption('#reason','resignation');
+  for(const [years,factor] of [[1,0],[2,1/3],[4,1/3],[5,2/3],[9,2/3],[10,1],[12,1]]){
+    await p.fill('#endDate',`${2019+years}-12-31`);
+    await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+    const amount=(Math.min(years,5)*4000+Math.max(years-5,0)*8000)*factor;
+    assert.equal(await p.locator('#calculatedRewardVal').textContent(),'SAR '+amount.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+  }
+  await p.close();
+});
+
+test('responsive layout and WCAG AA automated checks in both languages and themes', async () => {
+  const AxeBuilder = require('@axe-core/playwright').default;
+  const fs = require('node:fs'); fs.mkdirSync('docs/screenshots',{recursive:true});
+  const p = await page();
+  const errors=[]; p.on('pageerror',e=>errors.push(e.message));
+  for(const lang of ['en','ar']){
+    if(lang==='ar') await p.click('#langToggle');
+    for(const theme of ['light','dark']){
+      await p.evaluate(theme=>applyTheme(theme==='dark'),theme);
+      for(const width of [320,390,768,1440]){
+        await p.setViewportSize({width,height:1000});
+        await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`${lang} ${theme} ${width}: overflow`);
+        const result=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+        assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),[],`${lang} ${theme} ${width}`);
+        await p.evaluate(()=>{document.activeElement?.blur(); window.scrollTo(0,0);});
+        if(width===390 || width===1440) await p.screenshot({path:`docs/screenshots/${lang}-${theme}-${width}.png`,fullPage:true});
+      }
+    }
+  }
+  assert.deepEqual(errors,[]);
+  await p.close();
+});
+
+test('200% text size, system theme, reduced motion, empty and error states', async () => {
+  const p = await browser.newPage({viewport:{width:390,height:844},colorScheme:'dark',reducedMotion:'reduce'});
+  await p.goto(base);
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await p.locator('#emptyState').isVisible(),true);
+  await p.click('#themeToggle');
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'light');
+  // Use CSSOM because CSP intentionally rejects injected style elements.
+  await p.evaluate(()=>document.documentElement.style.fontSize='200%');
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+  await p.click('#calcBtn');
+  assert.equal(await p.locator('#error').isVisible(),true);
+  assert.equal(await p.locator('#result').isVisible(),false);
+  assert.equal(await p.locator('#emptyState').isVisible(),true);
+  await p.close();
+});
