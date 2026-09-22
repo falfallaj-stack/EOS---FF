@@ -22,6 +22,7 @@ async function page(){
 test('security headers, route preservation, private files and methods', async () => {
   const response = await fetch(base + '/eosb-calculator_0720.html');
   assert.equal(response.status, 200);
+  assert.match(await response.text(), /src="assets\/vendor\/pdf-lib.min.js" integrity="sha384-/);
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(response.headers.get('x-frame-options'), 'DENY');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
@@ -58,6 +59,57 @@ test('rejects malformed, negative, infinite, over-limit values and unknown reaso
   await p.click('#calcBtn'); assert.equal(await p.locator('#error').isVisible(),true);
   await p.close();
 });
+test('accepts leading decimal points, redundant decimal zeros and blank optional inputs', async () => {
+  const p = await page();
+  for(const values of [
+    {vacationBalance:'22.36164',otherDeductions:'',additionalIncome:'',gosiPercentage:'9.75'},
+    {vacationBalance:'.5',otherDeductions:'',additionalIncome:'',gosiPercentage:'9.75'},
+    {vacationBalance:'15.000',otherDeductions:'500.000',additionalIncome:'1000.00',gosiPercentage:'9.750'},
+    {vacationBalance:'',otherDeductions:'',additionalIncome:'',gosiPercentage:''}
+  ]){
+    for(const [id,value] of Object.entries(values)) await p.fill('#'+id,value);
+    await p.click('#calcBtn');
+    assert.equal(await p.locator('#error').isVisible(),false,JSON.stringify(values));
+    await p.locator('#result.show').waitFor();
+    assert.doesNotMatch(await p.locator('#totalVal').textContent(),/NaN|Infinity/);
+    if(values.vacationBalance === '22.36164'){
+      assert.equal(await p.locator('#vacationBalanceVal').textContent(),'SAR 5,963.10');
+      assert.equal(await p.locator('#vacationBalance').inputValue(),'22.36164');
+      assert.equal(await p.locator('#vacationBalance').evaluate(el=>el.validity.stepMismatch),false);
+    }
+  }
+  await p.close();
+});
+test('invalid optional fields show specific errors, receive focus and recover after correction', async () => {
+  const p = await page();
+  for(const [id,value,label] of [
+    ['vacationBalance','36500.00001','Vacation balance'],
+    ['otherDeductions','1.005','Other deductions'],
+    ['otherDeductions','-1','Other deductions'],
+    ['additionalIncome','1000000001','Additional income'],
+    ['gosiPercentage','101','GOSI percentage']
+  ]){
+    await p.fill('#'+id,value);
+    await p.click('#calcBtn');
+    assert.match(await p.locator('#error').textContent(),new RegExp(label));
+    assert.equal(await p.locator('#'+id).getAttribute('aria-invalid'),'true');
+    assert.match(await p.locator('#'+id).getAttribute('aria-describedby'),/\berror\b/);
+    assert.equal(await p.evaluate(()=>document.activeElement.id),id);
+    assert.equal(await p.locator('.adjustments').isVisible(),true);
+    await p.fill('#'+id,'0');
+    assert.equal(await p.locator('#error').isVisible(),false);
+    assert.equal(await p.locator('#'+id).getAttribute('aria-invalid'),null);
+    await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+  }
+  await p.fill('#gosiPercentage','101'); await p.click('#calcBtn');
+  await p.click('#langToggle');
+  assert.match(await p.locator('#error').textContent(),/نسبة التأمينات/);
+  assert.equal(await p.locator('#gosiPercentage').getAttribute('aria-invalid'),'true');
+  await p.fill('#gosiPercentage','9.75');
+  assert.equal(await p.locator('#gosiPercentage').getAttribute('aria-describedby'),'gosiSalaryHint');
+  await p.click('#calcBtn'); await p.locator('#result.show').waitFor();
+  await p.close();
+});
 test('no third-party requests, no CSP violations, injected scripts are blocked', async () => {
   const p = await browser.newPage(); const requests=[];
   p.on('request', r=>requests.push(r.url()));
@@ -82,10 +134,12 @@ test('stale results hidden and PDF works in both languages', async () => {
     await p.click('#pdfExportBtn');
     const download=await downloadPromise;
     assert.equal(download.suggestedFilename(),'EOS-Benefit-Statement.pdf');
+    require('node:fs').mkdirSync('output/pdf',{recursive:true});
+    if(lang==='en') await download.saveAs('output/pdf/hala-benefit-statement.pdf');
     const bytes=require('node:fs').readFileSync(await download.path());
     const {PDFDocument}=require('pdf-lib'); const pdf=await PDFDocument.load(bytes);
     assert.equal(pdf.getForm().getFields().length,7);
-    assert.equal(pdf.getPageCount(),1);
+    assert.equal(pdf.getPageCount(),7);
   }
   await p.locator('#wage').fill('9000');
   assert.equal(await p.locator('#result').isVisible(),false);
@@ -171,5 +225,18 @@ test('200% text size, system theme, reduced motion, empty and error states', asy
   assert.equal(await p.locator('#error').isVisible(),true);
   assert.equal(await p.locator('#result').isVisible(),false);
   assert.equal(await p.locator('#emptyState').isVisible(),true);
+  await p.close();
+});
+
+test('HALA branding and both salary sections remain visible in either language',async()=>{
+  const p=await page();
+  for(const lang of ['en','ar']){
+    if(lang==='ar') await p.click('#langToggle');
+    assert.equal(await p.locator('.salary-details').evaluate(el=>el.tagName),'SECTION');
+    assert.equal(await p.locator('.adjustments').evaluate(el=>el.tagName),'SECTION');
+    for(const id of ['salaryBreakdownHeading','basicSalaryVal','housingAllowanceVal','transportationAllowanceVal','vacationBalance','gosiPercentage']) assert.equal(await p.locator('#'+id).isVisible(),true);
+    assert.equal(await p.locator('.brand-logo:visible').evaluate(img=>img.complete && img.naturalWidth>0),true);
+    if(lang==='en') for(const [id,label] of [['basicSalaryLabel','Basic salary'],['housingAllowanceLabel','Housing allowance'],['transportationAllowanceLabel','Transportation allowance']]) assert.equal(await p.locator('#'+id).textContent(),label);
+  }
   await p.close();
 });

@@ -1,6 +1,34 @@
 # Phase 2 execution and validation
 
-Phase 2 started only after the Phase 1 security suite passed (5/5) and npm audit returned zero known vulnerabilities. Initial redesign suite: **8/8 test groups passed**. After the requested GOSI cap update, the combined unit/browser suite passes **16/16 test groups**.
+## Published-site repair and settlement PDF expansion — 2026-09-22
+
+The supplied Netlify URL was reproduced as an unstyled, nonfunctional page: the HTML returned 200 while its CSS, JavaScript, font, logo and PDF dependencies returned 404. `netlify.toml` now runs the static build and publishes `dist`; a complete manual-deploy archive is available at `output/eosb-calculator-netlify.zip`.
+
+The exported statement now contains seven pages: employee/bank information; total salary and settlement breakdowns; four exact bilingual declaration sections; and a bilingual employee signature page. The settlement page includes vacation days and amount, the final net transfer, and Basic salary, Housing allowance and Transportation allowance. All seven rendered pages were visually inspected. The unit, hosted-browser and offline-browser suites pass, including PDF downloads in both interface languages, CSP enforcement, responsive behavior, GOSI scenarios and fractional vacation days.
+
+## Direct-file PDF export fix — verified
+
+The reported remaining failure was reproduced in offline Chromium using `file://`: the PDF library was undefined because the browser blocked its Subresource Integrity attribute when a CORS-enabled request was unavailable. The authored HTML now loads the pinned local bundle without an SRI attribute. The HTTP server and published build add SRI, preserving browser integrity enforcement for hosted pages. Vendoring, server startup and build also verify the bundle against its pinned SHA-384 digest. Running the vendor script no longer breaks direct-file loading.
+
+The earlier browser-test approval problem did not recur on this verification attempt. **All 23 test groups pass**, including actual offline local-file PDF downloads in English and Arabic; the hosted PDF workflow; GOSI, fractional vacation balances and security checks; HALA logos and permanently visible sections; and the 16-combination responsive/accessibility matrix. The local HTML download was parsed successfully as a one-page PDF with seven editable fields, with no browser errors. Publishing remains separate and has not been performed.
+
+## HALA design and PDF export update — 2026-09-21
+
+The calculator now uses HALA's official green/white vector logos, reference greens/mint surfaces, rounded controls and a local Tajawal Arabic font. Asset sources and the font license are in assets/brand. Salary breakdown and additional pay/deductions are permanent sections; English labels are Basic salary, Housing allowance and Transportation allowance, with corresponding Arabic translations.
+
+The PDF renderer is isolated in assets/pdf.js and uses the official vector logo, green header, prominent net amount, aligned settlement rows, and seven editable fields. The export failure was reproduced as `No /DA (default appearance) entry found for field: name`: setting a field's font size before addToPage failed. Font size is now set after its appearance is initialized. The download link is attached before clicking, removed afterward, and its blob URL is retained for 60 seconds. Export uses one calculation snapshot.
+
+Current verification: **10/10 local PDF/GOSI tests pass**. Checks include branded one-page PDF generation, valid editable fields/appearance streams, persistence after filling, zero/negative/large settlements, and the download-handler lifecycle with a simulated document. The actual vendored browser PDF library is used in the PDF tests. PyMuPDF rendered the sample and its layout was visually inspected; pypdf independently verified all seven canonical fields and widgets. Static source/build asset references and permanently visible section markup pass checks.
+
+The updated browser suite could not run: automatic approval review rejected its local-server/browser launch because workspace credits were exhausted. Previous browser/accessibility results below describe earlier versions, not a fresh verification of this HALA redesign. Publishing remains pending the earlier authorization request. The current sample is output/pdf/hala-benefit-statement.pdf and contains synthetic calculation data, with personal fields blank.
+
+Phase 2 started only after the Phase 1 security suite passed (5/5) and npm audit returned zero known vulnerabilities. Initial redesign suite: **8/8 test groups passed**. The GOSI cap update passed **16/16 test groups**. After the decimal vacation-day validation fix, the combined suite passes **18/18 test groups**.
+
+## Decimal vacation-day validation fix
+
+The generic two-decimal validator rejected the reported value `22.36164`. Vacation balances now retain fractional-day precision within the existing 0–36,500 day range, with `step="any"` in the form. At an 8,000 SAR monthly wage, the regression test confirms 22.36164 days produces a displayed vacation entitlement of SAR 5,963.10 without changing the entered days. Monetary inputs and the GOSI percentage retain their two-decimal precision checks; leading decimals (`.5`) and insignificant trailing zeros (`9.750`) are accepted. Malformed, negative, infinite and over-limit inputs remain rejected.
+
+Validation errors now name the affected field in English or Arabic, open its disclosure, move focus to it, and associate the error with the input for assistive technology. Editing that field clears the error without removing its original hint association. Source and static output were updated locally; publication remains pending the previously requested authorization.
 
 ## GOSI cap update
 

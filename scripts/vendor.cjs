@@ -1,12 +1,12 @@
 const fs = require('node:fs');
-const crypto = require('node:crypto');
+const {integrity, verifyPdfBundle} = require('./pdf-integrity.cjs');
 const source = 'node_modules/pdf-lib/dist/pdf-lib.min.js';
+verifyPdfBundle(source);
 fs.mkdirSync('assets/vendor', {recursive:true});
 fs.copyFileSync(source, 'assets/vendor/pdf-lib.min.js');
 fs.copyFileSync('node_modules/pdf-lib/LICENSE.md', 'assets/vendor/pdf-lib.LICENSE.md');
-const integrity = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(source)).digest('base64');
 const htmlPath = 'eosb-calculator_0720.html';
 let html = fs.readFileSync(htmlPath, 'utf8');
-html = html.replace(/<script defer src="assets\/vendor\/pdf-lib.min.js"[^>]*>/, `<script defer src="assets/vendor/pdf-lib.min.js" integrity="${integrity}">`);
+html = html.replace(/<script defer src="assets\/vendor\/pdf-lib.min.js"[^>]*>/, '<script defer src="assets/vendor/pdf-lib.min.js">');
 fs.writeFileSync(htmlPath, html);
 console.log('Pinned local PDF bundle:', integrity);

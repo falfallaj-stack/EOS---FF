@@ -7,8 +7,12 @@
 <meta name="description" content="Estimate your Saudi end-of-service benefit, final salary and deductions. A private, bilingual calculator with downloadable statements.">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>End-of-Service Benefit Calculator — Saudi Labor Law</title>
-<script defer src="assets/vendor/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
+<!-- SRI is added by the HTTP server/build; file:// cannot enforce CORS-based SRI. -->
+<script defer src="assets/vendor/pdf-lib.min.js"></script>
 <script defer src="assets/gosi.js"></script>
+<script defer src="assets/brand.js"></script>
+<script defer src="assets/legal/legal-pages.js"></script>
+<script defer src="assets/pdf.js"></script>
 <script defer src="assets/app.js"></script>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
@@ -16,7 +20,7 @@
 <a class="skip-link" href="#serviceForm" id="skipLink">Skip to calculator</a>
 <div class="wrap">
   <nav class="topbar" aria-label="Main navigation">
-    <a class="brand" href="#" aria-label="EOSB calculator"><span class="brand-mark" aria-hidden="true">E.</span><span id="brandName">Service benefits</span></a>
+    <a class="brand" href="#" aria-label="EOSB calculator"><img class="brand-logo brand-logo-light" src="assets/brand/hala-logo.svg" alt="HALA" width="104" height="34"><img class="brand-logo brand-logo-dark" src="assets/brand/hala-logo-white.svg" alt="HALA" width="104" height="34"><span id="brandName">Service benefits</span></a>
     <div class="nav-actions"><button class="lang-toggle-btn" id="themeToggle" type="button" aria-pressed="false">Dark mode</button><button class="lang-toggle-btn" id="langToggle" type="button">العربية</button></div>
   </nav>
 
@@ -92,33 +96,33 @@
       </div>
     </div>
 
-    <details class="salary-details"><summary id="salarySummary">View salary breakdown</summary>
+    <section class="salary-details" aria-labelledby="salaryBreakdownHeading">
     <div class="row">
       <div class="field full">
         <h3 id="salaryBreakdownHeading">Total salary breakdown</h3>
         <div class="salary-breakdown" aria-live="polite">
           <div class="breakdown-item">
-            <span id="basicSalaryLabel">Basic salary (Total salary ÷ 1.35)</span>
+            <span id="basicSalaryLabel">Basic salary</span>
             <strong id="basicSalaryVal">SAR 0.00</strong>
           </div>
           <div class="breakdown-item">
-            <span id="housingAllowanceLabel">Housing allowance (Basic salary × 0.25)</span>
+            <span id="housingAllowanceLabel">Housing allowance</span>
             <strong id="housingAllowanceVal">SAR 0.00</strong>
           </div>
           <div class="breakdown-item">
-            <span id="transportationAllowanceLabel">Transportation allowance (Basic salary × 0.10)</span>
+            <span id="transportationAllowanceLabel">Transportation allowance</span>
             <strong id="transportationAllowanceVal">SAR 0.00</strong>
           </div>
         </div>
       </div>
     </div>
 
-    </details>
-    <details class="adjustments" open><summary id="adjustmentsSummary">Additional pay & deductions</summary>
+    </section>
+    <section class="adjustments" aria-labelledby="adjustmentsSummary"><h3 id="adjustmentsSummary">Additional pay & deductions</h3>
     <div class="row">
       <div class="field">
         <label for="vacationBalance" id="vacationBalanceLabel">Vacation balance (days)</label>
-        <input type="number" id="vacationBalance" aria-describedby="vacationBalanceHint" max="36500" min="0" step="0.01" placeholder="e.g. 15">
+        <input type="number" id="vacationBalance" aria-describedby="vacationBalanceHint" max="36500" min="0" step="any" placeholder="e.g. 15">
         <span class="hint" id="vacationBalanceHint">Calculated as monthly wage ÷ 30 × unused vacation days.</span>
       </div>
       <div class="field">
@@ -148,7 +152,7 @@
       </div>
     </div>
 
-    </details>
+    </section>
     <button id="calcBtn" type="submit">Calculate benefit</button>
     <p id="error" role="alert"></p>
     <p class="privacy-note" id="privacyNote">Your numbers stay in this browser. Nothing is uploaded or saved.</p>

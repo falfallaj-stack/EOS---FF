@@ -15,9 +15,9 @@ const STRINGS = {
     wagePlaceholder: "e.g. 8000",
     wageHint: "Used for EOSB, vacation balance, and final-month salary calculations.",
     salaryBreakdownHeading: "Total salary breakdown",
-    basicSalaryLabel: "Basic salary (Total salary ÷ 1.35)",
-    housingAllowanceLabel: "Housing allowance (Basic salary × 0.25)",
-    transportationAllowanceLabel: "Transportation allowance (Basic salary × 0.10)",
+    basicSalaryLabel: "Basic salary",
+    housingAllowanceLabel: "Housing allowance",
+    transportationAllowanceLabel: "Transportation allowance",
     gosiSalaryHeading: "GOSI salary",
     gosiSalaryLabel: "GOSI salary (Basic salary + Housing allowance)",
     gosiSalaryHint: "GOSI salary is calculated from Basic salary + Housing allowance.",
@@ -48,7 +48,10 @@ const STRINGS = {
     calcBtn: "Calculate benefit",
     pdfExportBtn: "Export as PDF",
     errWage: "Enter a salary from 0.01 to 1,000,000,000 SAR, with at most two decimal places.",
-    errExtras: "Use nonnegative values with at most two decimals: days up to 36,500, amounts up to 1 billion SAR, and GOSI up to 100%.",
+    errVacationBalance: "Vacation balance: enter a number from 0 to 36,500 days. Decimal days are accepted.",
+    errOtherDeductions: "Other deductions: enter 0 to 1,000,000,000 SAR, with up to two decimal places.",
+    errAdditionalIncome: "Additional income: enter 0 to 1,000,000,000 SAR, with up to two decimal places.",
+    errGosiPercentage: "GOSI percentage: enter 0 to 100, with up to two decimal places (for example, 9.75).",
     errDates: "Enter both a start date and a last working day.",
     errOrder: "The last working day must be after the start date.",
     estimatedStatementHeading: "Estimated statement",
@@ -88,9 +91,9 @@ const STRINGS = {
     wagePlaceholder: "مثال: 8000",
     wageHint: "يُستخدم لاحتساب مكافأة نهاية الخدمة ورصيد الإجازات وراتب الشهر الأخير.",
     salaryBreakdownHeading: "تفصيل إجمالي الراتب",
-    basicSalaryLabel: "الراتب الأساسي (إجمالي الراتب ÷ 1.35)",
-    housingAllowanceLabel: "بدل السكن (الراتب الأساسي × 0.25)",
-    transportationAllowanceLabel: "بدل النقل (الراتب الأساسي × 0.10)",
+    basicSalaryLabel: "الراتب الأساسي",
+    housingAllowanceLabel: "بدل السكن",
+    transportationAllowanceLabel: "بدل النقل",
     gosiSalaryHeading: "راتب التأمينات الاجتماعية",
     gosiSalaryLabel: "راتب التأمينات (الراتب الأساسي + بدل السكن)",
     gosiSalaryHint: "يُحتسب راتب التأمينات من الراتب الأساسي + بدل السكن.",
@@ -121,7 +124,10 @@ const STRINGS = {
     calcBtn: "احسب المكافأة",
     pdfExportBtn: "تصدير كـ PDF",
     errWage: "أدخل راتبًا من 0.01 إلى مليار ريال، بمنزلتين عشريتين كحد أقصى.",
-    errExtras: "أدخل قيمًا غير سالبة بمنزلتين عشريتين: حتى 36500 يوم، ومليار ريال، و100٪ للتأمينات.",
+    errVacationBalance: "رصيد الإجازات: أدخل عددًا من 0 إلى 36,500 يوم. تُقبل كسور الأيام.",
+    errOtherDeductions: "الاستقطاعات الأخرى: أدخل مبلغًا من 0 إلى مليار ريال، بمنزلتين عشريتين كحد أقصى.",
+    errAdditionalIncome: "الدخل الإضافي: أدخل مبلغًا من 0 إلى مليار ريال، بمنزلتين عشريتين كحد أقصى.",
+    errGosiPercentage: "نسبة التأمينات: أدخل نسبة من 0 إلى 100، بمنزلتين عشريتين كحد أقصى (مثل 9.75).",
     errDates: "أدخل تاريخ البداية وآخر يوم عمل.",
     errOrder: "يجب أن يكون آخر يوم عمل بعد تاريخ البداية.",
     estimatedStatementHeading: "البيان التقديري",
@@ -154,18 +160,47 @@ const STRINGS = {
 let currentLang = 'en';
 let calculationRevision = 0;
 let lastCalculation = null;
+let validationError = null;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
 // Values are bounded to keep all intermediate financial calculations finite.
-function readNumber(id, max, required = false){
+function readNumber(id, max, required = false, decimalPlaces = 2){
   const input = document.getElementById(id);
   const raw = input.value.trim();
   if(input.validity.badInput || (!raw && required)) return NaN;
   if(!raw) return 0;
-  if(!/^\d+(?:\.\d{1,2})?$/.test(raw)) return NaN;
+  if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return NaN;
+  const fraction = (raw.split('.')[1] || '').replace(/0+$/, '');
+  if(decimalPlaces !== null && fraction.length > decimalPlaces) return NaN;
   const value = Number(raw);
   return Number.isFinite(value) && value >= 0 && value <= max ? value : NaN;
+}
+function clearValidationError(){
+  if(validationError){
+    const input = document.getElementById(validationError.id);
+    input.removeAttribute('aria-invalid');
+    const description = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== 'error').join(' ');
+    if(description) input.setAttribute('aria-describedby', description);
+    else input.removeAttribute('aria-describedby');
+  }
+  validationError = null;
+  const error = document.getElementById('error');
+  error.textContent = '';
+  error.style.display = 'none';
+}
+function showValidationError(id, messageKey, focus = true){
+  clearValidationError();
+  validationError = {id, messageKey};
+  const input = document.getElementById(id);
+  const error = document.getElementById('error');
+  error.textContent = STRINGS[currentLang][messageKey];
+  error.style.display = 'block';
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), 'error'].filter(Boolean).join(' '));
+  const details = input.closest('details');
+  if(details) details.open = true;
+  if(focus) input.focus();
 }
 function readDate(value){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '1900-01-01' || value > '2199-12-31') return null;
@@ -256,6 +291,7 @@ function updateLivePeriod(){
 
 function runCalculation(){
   invalidateCalculation();
+  clearValidationError();
   const s = STRINGS[currentLang];
   const errorEl = document.getElementById('error');
   const resultEl = document.getElementById('result');
@@ -264,7 +300,7 @@ function runCalculation(){
   resultEl.classList.remove('show');
 
   const wage = readNumber('wage', 1e9, true);
-  const vacationBalance = readNumber('vacationBalance', 36500);
+  const vacationBalance = readNumber('vacationBalance', 36500, false, null);
   const otherDeductions = readNumber('otherDeductions', 1e9);
   const additionalIncome = readNumber('additionalIncome', 1e9);
   const gosiPercentage = readNumber('gosiPercentage', 100);
@@ -273,14 +309,19 @@ function runCalculation(){
   const reason = document.getElementById('reason').value;
 
   if(!Number.isFinite(wage) || wage <= 0){
-    errorEl.textContent = s.errWage;
-    errorEl.style.display = 'block';
+    showValidationError('wage', 'errWage');
     return;
   }
-  if(![vacationBalance, otherDeductions, additionalIncome, gosiPercentage].every(Number.isFinite)){
-    errorEl.textContent = s.errExtras;
-    errorEl.style.display = 'block';
-    return;
+  for(const [id, value, messageKey] of [
+    ['vacationBalance', vacationBalance, 'errVacationBalance'],
+    ['otherDeductions', otherDeductions, 'errOtherDeductions'],
+    ['additionalIncome', additionalIncome, 'errAdditionalIncome'],
+    ['gosiPercentage', gosiPercentage, 'errGosiPercentage']
+  ]){
+    if(!Number.isFinite(value)){
+      showValidationError(id, messageKey);
+      return;
+    }
   }
   if(!['employer_termination','contract_end','resignation','termination_cause','special_resignation'].includes(reason)){
     errorEl.textContent = s.reasonLabel;
@@ -363,7 +404,13 @@ function runCalculation(){
   factorIconEl.innerHTML = noteIsZero ? ALERT_ICON : CHECK_ICON;
 
   document.getElementById('emptyState').hidden = true;
-  lastCalculation = {netPayable};
+  lastCalculation = {
+    netPayable, fullEOSB, finalAmount, vacationBalance, vacationBalanceAmount,
+    lastEntitlementSalary, additionalIncome, gosiDeduction, otherDeductions,
+    totalSalary: wage, basicSalary, housingAllowance,
+    transportationAllowance: basicSalary * 0.10,
+    startVal, endVal, y, m, d
+  };
   const revision = calculationRevision;
   resultEl.style.display = 'block';
   document.getElementById('pdfExportBtn').style.display = 'block';
@@ -443,7 +490,8 @@ function setLanguage(lang){
   document.getElementById('endDateLabelText').textContent = s.endDateLabel;
   document.getElementById('wageLabel').textContent = s.wageLabel;
 
-  document.getElementById('error').style.display = 'none';
+  if(validationError) showValidationError(validationError.id, validationError.messageKey, false);
+  else document.getElementById('error').style.display = 'none';
   updateSalaryBreakdown();
   updateLivePeriod();
 
@@ -455,6 +503,9 @@ function setLanguage(lang){
 document.querySelectorAll('input, select').forEach(input => {
   input.addEventListener('input', invalidateCalculation);
   input.addEventListener('change', invalidateCalculation);
+  for(const event of ['input', 'change']) input.addEventListener(event, () => {
+    if(validationError?.id === input.id) clearValidationError();
+  });
 });
 
 document.getElementById('wage').addEventListener('input', updateSalaryBreakdown);
@@ -477,239 +528,22 @@ document.getElementById('pdfExportBtn').addEventListener('click', exportPDF);
 
 async function exportPDF(){
   if(!lastCalculation) return;
-  const exportTotal = lastCalculation.netPayable;
+  const snapshot = {...lastCalculation};
   const button = document.getElementById('pdfExportBtn');
   button.disabled = true;
   try {
-  if(!window.PDFLib) throw new Error('PDF library unavailable');
-  const { PDFDocument, rgb } = PDFLib;
-  
-  const pdfDoc = await PDFDocument.create();
-  let page = pdfDoc.addPage([595, 842]);
-  const { width, height } = page.getSize();
-  const margin = 45;
-  const fieldHeight = 18;
-  const lineHeight = 22;
-  let yPos = height - 60;
-
-  const tealColor = [15, 140, 140];
-  const goldColor = [199, 154, 46];
-  const textColor = [51, 51, 51];
-  const lightGray = [242, 242, 242];
-  const borderColor = [220, 220, 220];
-  
-  const boldFont = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-  const regularFont = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
-  const form = pdfDoc.getForm();
-
-  // Header with logo area
-  page.drawRectangle({
-    x: 0,
-    y: height - 50,
-    width: width,
-    height: 50,
-    color: rgb(1, 1, 1),
-    borderColor: rgb(borderColor[0] / 255, borderColor[1] / 255, borderColor[2] / 255),
-    borderWidth: 1
-  });
-
-  page.drawText('EOS Benefit Statement', {
-    x: margin,
-    y: height - 32,
-    size: 18,
-    color: rgb(tealColor[0] / 255, tealColor[1] / 255, tealColor[2] / 255),
-    font: boldFont
-  });
-
-  page.drawText('End-of-Service Benefit Clearance', {
-    x: margin,
-    y: height - 40,
-    size: 9,
-    color: rgb(goldColor[0] / 255, goldColor[1] / 255, goldColor[2] / 255),
-    font: regularFont
-  });
-
-  const drawSectionHeader = (text) => {
-    yPos -= 12;
-    page.drawText(text, {
-      x: margin,
-      y: yPos,
-      size: 12,
-      color: rgb(tealColor[0] / 255, tealColor[1] / 255, tealColor[2] / 255),
-      font: boldFont
-    });
-    yPos -= lineHeight - 5;
-  };
-
-  const addTextField = (label, fieldName) => {
-    if(yPos < 80) { page = pdfDoc.addPage([595, 842]); yPos = height - 40; }
-    
-    const labelY = yPos + 3;
-    page.drawText(label, {
-      x: margin,
-      y: labelY,
-      size: 10,
-      color: rgb(textColor[0] / 255, textColor[1] / 255, textColor[2] / 255),
-      font: boldFont
-    });
-
-    const fieldX = margin + 140;
-    const fieldWidth = width - fieldX - margin;
-    const fieldY = yPos - 10;
-
-    page.drawRectangle({
-      x: fieldX,
-      y: fieldY,
-      width: fieldWidth,
-      height: fieldHeight,
-      borderColor: rgb(borderColor[0] / 255, borderColor[1] / 255, borderColor[2] / 255),
-      borderWidth: 0.5,
-      color: rgb(lightGray[0] / 255, lightGray[1] / 255, lightGray[2] / 255)
-    });
-
-    const textField = form.createTextField(fieldName);
-    textField.setText('');
-    textField.addToPage(page, {
-      x: fieldX + 4,
-      y: fieldY + 2,
-      width: fieldWidth - 8,
-      height: fieldHeight - 4
-    });
-
-    yPos -= lineHeight;
-  };
-
-  const addDisplayField = (label, value) => {
-    if(yPos < 80) { page = pdfDoc.addPage([595, 842]); yPos = height - 40; }
-    
-    const labelY = yPos + 3;
-    page.drawText(label, {
-      x: margin,
-      y: labelY,
-      size: 10,
-      color: rgb(textColor[0] / 255, textColor[1] / 255, textColor[2] / 255),
-      font: regularFont
-    });
-
-    const valueX = margin + 140;
-    page.drawText(String(value || '').replace(/ر\.س/g, 'SAR'), {
-      x: valueX,
-      y: labelY,
-      size: 10,
-      color: rgb(tealColor[0] / 255, tealColor[1] / 255, tealColor[2] / 255),
-      font: boldFont
-    });
-
-    yPos -= lineHeight;
-  };
-
-  yPos -= 5;
-  drawSectionHeader('Employee Information');
-  addTextField('Name', 'name');
-  addTextField('Job Title', 'jobTitle');
-  addTextField('Department', 'department');
-  addTextField('Nationality', 'nationality');
-  addTextField('EOS Type', 'eosType');
-
-  drawSectionHeader('Bank Information');
-  addTextField('Bank Name', 'bankName');
-  addTextField('IBAN Number', 'ibanNumber');
-
-  drawSectionHeader('Calculated Benefits');
-  const fullVal = document.getElementById('fullVal').textContent;
-  const rewardVal = document.getElementById('calculatedRewardVal').textContent;
-  const vacationVal = document.getElementById('vacationBalanceVal').textContent;
-  const lastSalaryVal = document.getElementById('lastEntitlementSalaryVal').textContent;
-  const additionalVal = document.getElementById('additionalIncomeVal').textContent;
-  const gosiVal = document.getElementById('gosiDeductionVal').textContent;
-  const otherDedVal = document.getElementById('otherDeductionsVal').textContent;
-  const totalVal = 'SAR ' + exportTotal.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-
-  addDisplayField('Full Entitlement (Article 84)', fullVal);
-  addDisplayField('Calculated Reward', rewardVal);
-  addDisplayField('Vacation Balance', vacationVal);
-  addDisplayField('Last Entitlement Salary', lastSalaryVal);
-  addDisplayField('Additional Income', additionalVal);
-  addDisplayField('GOSI Deduction', gosiVal);
-  addDisplayField('Other Deductions', otherDedVal);
-
-  yPos -= 8;
-  page.drawRectangle({
-    x: margin,
-    y: yPos - 22,
-    width: width - 2 * margin,
-    height: 22,
-    color: rgb(tealColor[0] / 255, tealColor[1] / 255, tealColor[2] / 255)
-  });
-  page.drawText('TOTAL PAYABLE AMOUNT', {
-    x: margin + 10,
-    y: yPos - 16,
-    size: 11,
-    color: rgb(1, 1, 1),
-    font: boldFont
-  });
-  page.drawText(totalVal, {
-    x: width - margin - 10 - boldFont.widthOfTextAtSize(totalVal, 11),
-    y: yPos - 16,
-    size: 11,
-    color: rgb(goldColor[0] / 255, goldColor[1] / 255, goldColor[2] / 255),
-    font: boldFont
-  });
-
-  // Footer with company information
-  page.drawRectangle({
-    x: 0,
-    y: 0,
-    width: width,
-    height: 70,
-    color: rgb(lightGray[0] / 255, lightGray[1] / 255, lightGray[2] / 255),
-    borderColor: rgb(borderColor[0] / 255, borderColor[1] / 255, borderColor[2] / 255),
-    borderWidth: 0.5
-  });
-
-  const today = new Date();
-  const dateStr = today.toLocaleDateString();
-  
-  page.drawText('Generated: ' + dateStr, {
-    x: margin,
-    y: 50,
-    size: 8,
-    color: rgb(textColor[0] / 255, textColor[1] / 255, textColor[2] / 255),
-    font: regularFont
-  });
-
-  page.drawText('This statement is generated as per Saudi Labor Law Articles 84, 85 and 87', {
-    x: margin,
-    y: 38,
-    size: 8,
-    color: rgb(textColor[0] / 255, textColor[1] / 255, textColor[2] / 255),
-    font: regularFont
-  });
-
-  page.drawText('For official verification, contact HR or HRSD. This is an estimate only.', {
-    x: margin,
-    y: 26,
-    size: 8,
-    color: rgb(tealColor[0] / 255, tealColor[1] / 255, tealColor[2] / 255),
-    font: boldFont
-  });
-
-  page.drawText('© ' + today.getFullYear() + ' All rights reserved', {
-    x: width - margin - 100,
-    y: 50,
-    size: 7,
-    color: rgb(textColor[0] / 255, textColor[1] / 255, textColor[2] / 255),
-    font: regularFont
-  });
-
-  const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'EOS-Benefit-Statement.pdf';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const pdfBytes = await createStatementPDF(snapshot);
+    const url = URL.createObjectURL(new Blob([pdfBytes], {type:'application/pdf'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'EOS-Benefit-Statement.pdf';
+    link.hidden = true;
+    document.body.appendChild(link);
+    try { link.click(); }
+    finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
   } catch(error){
     const errorEl = document.getElementById('error');
     errorEl.textContent = currentLang === 'ar' ? 'تعذر تصدير الملف. يرجى المحاولة مرة أخرى.' : 'PDF export failed. Please try again.';
@@ -720,7 +554,7 @@ async function exportPDF(){
 const UI_STRINGS = {
   en: {
     skipLink: 'Skip to calculator', brandName: 'Service benefits',
-    salarySummary: 'View salary breakdown', adjustmentsSummary: 'Additional pay & deductions',
+    adjustmentsSummary: 'Additional pay & deductions',
     privacyNote: 'Your numbers stay in this browser. Nothing is uploaded or saved.',
     emptyTitle: 'A clearer view of your final pay.',
     emptyDescription: 'Add your service details to see your benefit, final salary, and deductions in one statement.',
@@ -731,7 +565,7 @@ const UI_STRINGS = {
   },
   ar: {
     skipLink: 'انتقل إلى الحاسبة', brandName: 'مستحقات الخدمة',
-    salarySummary: 'عرض تفصيل الراتب', adjustmentsSummary: 'مستحقات إضافية واستقطاعات',
+    adjustmentsSummary: 'مستحقات إضافية واستقطاعات',
     privacyNote: 'تبقى بياناتك في هذا المتصفح. لا يتم رفعها أو حفظها.',
     emptyTitle: 'صورة أوضح لمستحقاتك النهائية.',
     emptyDescription: 'أدخل تفاصيل خدمتك لعرض المكافأة والراتب الأخير والاستقطاعات في بيان واحد.',
