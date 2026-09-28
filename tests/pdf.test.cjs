@@ -10,11 +10,11 @@ for(const file of ['assets/vendor/pdf-lib.min.js','assets/brand.js','assets/lega
 }
 const base={netPayable:165438.3568,fullEOSB:121500,finalAmount:121500,vacationBalance:22.36164,vacationBalanceAmount:36225.8568,lastEntitlementSalary:12100,additionalIncome:0,gosiDeduction:4387.50,otherDeductions:0,totalSalary:48600,basicSalary:36000,housingAllowance:9000,transportationAllowance:3600,startVal:'2020-01-01',endVal:'2024-12-31',y:5,m:0,d:0};
 
-test('branded PDF exports all settlement, legal and signature pages with editable fields',async()=>{
+test('branded PDF exports three settlement, legal and signature pages with editable fields',async()=>{
   const bytes=await vm.runInContext(`createStatementPDF(${JSON.stringify(base)})`,context);
   const {PDFDocument}=require('pdf-lib');
   const pdf=await PDFDocument.load(Buffer.from(bytes));
-  assert.equal(pdf.getPageCount(),7);
+  assert.equal(pdf.getPageCount(),3);
   assert.match(pdf.getTitle(),/HALA/);
   const fields=pdf.getForm().getFields();
   assert.deepEqual(fields.map(f=>f.getName()).sort(),['name','jobTitle','department','nationality','eosType','bankName','ibanNumber'].sort());
@@ -35,7 +35,7 @@ test('PDF handles zero, negative and large final settlements',async()=>{
   for(const netPayable of [0,-500,123456789012.34]){
     const bytes=await vm.runInContext(`createStatementPDF(${JSON.stringify({...base,netPayable})})`,context);
     const pdf=await require('pdf-lib').PDFDocument.load(Buffer.from(bytes));
-    assert.equal(pdf.getPageCount(),7);
+    assert.equal(pdf.getPageCount(),3);
     assert.equal(pdf.getForm().getFields().length,7);
   }
 });
@@ -59,4 +59,12 @@ test('export handler creates an attached download link and restores its button',
   assert.equal(revoked,true);
   assert.equal(button.disabled,false);
   assert.equal(error.textContent,'');
+});
+
+ test('PDF refuses incomplete declarations instead of exporting a partial statement', async()=>{
+  const isolated=vm.createContext({setTimeout,clearTimeout,console});
+  for(const file of ['assets/vendor/pdf-lib.min.js','assets/brand.js','assets/pdf.js']){
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),isolated);
+  }
+  await assert.rejects(vm.runInContext(`createStatementPDF(${JSON.stringify(base)})`,isolated), /complete three-page statement assets/);
 });

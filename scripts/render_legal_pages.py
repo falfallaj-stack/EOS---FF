@@ -1,108 +1,64 @@
 #!/usr/bin/env python3
-"""Render the approved bilingual legal copy into offline PDF page assets."""
+"""Render complete bilingual declarations into two compact offline page assets.
 
-from __future__ import annotations
-
+Run with PyMuPDF installed. Headers and footers are shared with the statement
+in assets/pdf.js; never edit or summarize the approved source copy here.
+"""
 import base64
 import html
 import json
 from pathlib import Path
-
 import fitz
 
-
 ROOT = Path(__file__).resolve().parents[1]
-LEGAL = ROOT / "assets" / "legal"
-BRAND = ROOT / "assets" / "brand"
-PAGE = fitz.paper_rect("a4")
-DEEP = (0 / 255, 61 / 255, 48 / 255)
-GREEN = (0 / 255, 152 / 255, 119 / 255)
-MINT = (226 / 255, 245 / 255, 241 / 255)
-INK = (20 / 255, 42 / 255, 36 / 255)
-MUTED = (75 / 255, 98 / 255, 90 / 255)
+LEGAL = ROOT / 'assets/legal'
+BRAND = ROOT / 'assets/brand'
+CSS = '''
+@font-face { font-family: Tajawal; src: url(Tajawal-Regular.ttf); }
+@font-face { font-family: Tajawal; src: url(Tajawal-Bold.ttf); font-weight: bold; }
+body { margin:0; font-family:Tajawal; font-size:9pt; line-height:1.3; color:#142a24; }
+h2 { font-size:11pt; line-height:1.25; color:#007a5f; margin:0 0 7pt; }
+p { margin:0; }
+'''
 
 
-def css(font_size: float, direction: str) -> str:
-    return f"""
-      @font-face {{ font-family: Tajawal; src: url(Tajawal-Regular.ttf); }}
-      @font-face {{ font-family: Tajawal; src: url(Tajawal-Bold.ttf); font-weight: 700; }}
-      * {{ box-sizing: border-box; }}
-      body {{ margin: 0; font-family: Tajawal; color: #142a24; font-size: {font_size}pt;
-              line-height: 1.52; direction: {direction}; text-align: {'right' if direction == 'rtl' else 'left'}; }}
-      h1 {{ margin: 0 0 14pt; color: #003d30; font-size: {font_size + 3.2}pt; line-height: 1.25; font-weight: 700; }}
-      p {{ margin: 0; white-space: pre-wrap; }}
-    """
-
-
-def add_brand(page: fitz.Page, number: int, total: int) -> None:
-    page.draw_rect(fitz.Rect(0, 0, PAGE.width, 84), color=DEEP, fill=DEEP)
-    page.draw_rect(fitz.Rect(0, 84, PAGE.width, 89), color=GREEN, fill=GREEN)
-    page.insert_text((40, 52), "HALA", fontsize=23, color=(1, 1, 1))
-    page.insert_text((40, 74), "EMPLOYEE SERVICES", fontsize=7.5, color=(189 / 255, 232 / 255, 223 / 255))
-    page.draw_line((40, 806), (555, 806), color=(200 / 255, 218 / 255, 213 / 255), width=0.6)
-    page.insert_text((40, 826), "Confidential employee settlement document", fontsize=7.5, color=MUTED)
-    page.insert_text((520, 826), f"{number:02d} / {total:02d}", fontsize=7.5, color=DEEP)
-
-
-def add_section_page(doc: fitz.Document, section: dict[str, str], number: int, total: int) -> None:
-    page = doc.new_page(width=PAGE.width, height=PAGE.height)
-    add_brand(page, number, total)
-    page.draw_rect(fitz.Rect(40, 111, 287, 136), color=MINT, fill=MINT)
-    page.draw_rect(fitz.Rect(308, 111, 555, 136), color=MINT, fill=MINT)
+def block(page, section, top, bottom):
     archive = fitz.Archive(str(BRAND))
-    long_section = max(len(section["en"]), len(section["ar"])) > 1100
-    font_size = 7.35 if long_section else (9.2 if number != 6 else 10.2)
-    en = f"<h1>{html.escape(section['en_title'])}</h1><p>{html.escape(section['en'])}</p>"
-    ar = f"<h1>{html.escape(section['ar_title'])}</h1><p>{html.escape(section['ar'])}</p>"
-    page.insert_htmlbox(fitz.Rect(50, 117, 277, 786), en, css=css(font_size, "ltr"), archive=archive, scale_low=0.62)
-    page.insert_htmlbox(fitz.Rect(318, 117, 545, 786), ar, css=css(font_size, "rtl"), archive=archive, scale_low=0.62)
-    page.draw_line((297.5, 111), (297.5, 786), color=(200 / 255, 218 / 255, 213 / 255), width=0.6)
+    for lang, left, right in [('en', 48, 287), ('ar', 308, 547)]:
+        direction = 'rtl' if lang == 'ar' else 'ltr'
+        # Collapse redundant line breaks only, preserving every word.
+        paragraphs = [html.escape(p.strip()) for p in section[lang].split('\n') if p.strip()]
+        content = '<h2>' + html.escape(section[lang + '_title']) + '</h2><p>' + '<br>'.join(paragraphs) + '</p>'
+        spare, scale = page.insert_htmlbox(fitz.Rect(left, top, right, bottom), content,
+            css=CSS + f'body {{ direction:{direction}; text-align:{"right" if lang == "ar" else "left"}; }}',
+            archive=archive, scale_low=1)
+        if spare < 0 or scale != 1:
+            raise RuntimeError(f'Legal copy overflow: {section["en_title"]} ({lang})')
+    page.draw_line((297.5, top), (297.5, bottom), color=(.86,.91,.89), width=.5)
 
 
-def add_signature_page(doc: fitz.Document, number: int, total: int) -> None:
-    page = doc.new_page(width=PAGE.width, height=PAGE.height)
-    add_brand(page, number, total)
-    archive = fitz.Archive(str(BRAND))
-    heading = """
-      <h1>Employee acknowledgement &amp; signature</h1>
-      <p>By signing below, the employee acknowledges reviewing this settlement statement and the declarations included in this document.</p>
-    """
-    heading_ar = """
-      <h1>إقرار وتوقيع الموظف</h1>
-      <p>بالتوقيع أدناه، يقر الموظف بمراجعة بيان التسوية والإقرارات الواردة في هذا المستند.</p>
-    """
-    page.insert_htmlbox(fitz.Rect(50, 125, 277, 245), heading, css=css(9.5, "ltr"), archive=archive)
-    page.insert_htmlbox(fitz.Rect(318, 125, 545, 245), heading_ar, css=css(9.5, "rtl"), archive=archive)
-    fields = [
-        ("Employee name", "اسم الموظف", 306, 355),
-        ("Employee signature", "توقيع الموظف", 430, 565),
-        ("Date", "التاريخ", 616, 666),
-    ]
-    for en_label, ar_label, label_y, line_y in fields:
-        page.insert_text((50, label_y), en_label, fontsize=9, fontname="hebo", color=DEEP)
-        page.insert_htmlbox(fitz.Rect(318, label_y - 15, 545, label_y + 12), f"<p>{ar_label}</p>", css=css(9, "rtl"), archive=archive)
-        page.draw_line((50, line_y), (545, line_y), color=(142 / 255, 170 / 255, 162 / 255), width=0.8)
-    page.draw_rect(fitz.Rect(50, 455, 545, 555), color=(200 / 255, 218 / 255, 213 / 255), width=0.8)
-
-
-def main() -> None:
-    sections = json.loads((LEGAL / "disclaimers.json").read_text(encoding="utf-8"))
-    total = len(sections) + 3  # two statement pages, four declarations, signature
+def main():
+    sections = json.loads((LEGAL / 'disclaimers.json').read_text())
     doc = fitz.open()
-    for index, section in enumerate(sections, start=3):
-        add_section_page(doc, section, index, total)
-    add_signature_page(doc, total, total)
+    page = doc.new_page(width=595, height=842)
+    block(page, sections[0], 180, 399)
+    block(page, sections[1], 417, 778)
+    page = doc.new_page(width=595, height=842)
+    block(page, sections[2], 180, 526)
+    block(page, sections[3], 541, 639)
+    block(page, {
+        'en_title':'Employee acknowledgement & signature',
+        'ar_title':'إقرار وتوقيع الموظف',
+        'en':'By signing below, the employee acknowledges reviewing this settlement statement and the declarations included in this document.',
+        'ar':'بالتوقيع أدناه، يقر الموظف بمراجعة بيان التسوية والإقرارات الواردة في هذا المستند.'
+    }, 655, 714)
+    archive = fitz.Archive(str(BRAND))
+    for left, right, en, ar in [(48,210,'Employee name','اسم الموظف'), (226,405,'Employee signature','توقيع الموظف'), (421,547,'Date','التاريخ')]:
+        page.insert_htmlbox(fitz.Rect(left,723,right,748), f'<p>{en}<br>{ar}</p>', css=CSS.replace('9pt','8pt'), archive=archive, scale_low=1)
+        page.draw_line((left,775),(right,775),color=(.48,.58,.54),width=.6)
+    images = [base64.b64encode(p.get_pixmap(matrix=fitz.Matrix(3,3),alpha=False).tobytes('png')).decode() for p in doc]
+    (LEGAL / 'legal-pages.js').write_text("'use strict';\nconst HALA_LEGAL_PAGES = Object.freeze(" + json.dumps(images,separators=(',',':')) + ');\n')
+    print(f'Rendered {len(images)} declaration/signature pages; all copy fits at 9pt.')
 
-    images: list[str] = []
-    for page in doc:
-        pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
-        images.append(base64.b64encode(pix.tobytes("png")).decode("ascii"))
-
-    target = LEGAL / "legal-pages.js"
-    payload = "'use strict';\nconst HALA_LEGAL_PAGES = Object.freeze(" + json.dumps(images, separators=(",", ":")) + ");\n"
-    target.write_text(payload, encoding="utf-8")
-    print(f"Rendered {len(images)} legal/signature pages to {target.relative_to(ROOT)}")
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

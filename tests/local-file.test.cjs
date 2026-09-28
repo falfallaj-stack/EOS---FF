@@ -29,7 +29,7 @@ test('local HTML exports an actual PDF offline in English and Arabic',async()=>{
       assert.equal(download.suggestedFilename(),'EOS-Benefit-Statement.pdf');
       assert.equal(await download.failure(),null);
       const pdf=await PDFDocument.load(fs.readFileSync(await download.path()));
-      assert.equal(pdf.getPageCount(),7);
+      assert.equal(pdf.getPageCount(),3);
       assert.equal(pdf.getForm().getFields().length,7);
       assert.equal(await page.locator('#error').isVisible(),false);
       assert.equal(await page.locator('#pdfExportBtn').isEnabled(),true);

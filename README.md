@@ -40,7 +40,7 @@ Netlify is configured by `netlify.toml` to run the build and publish `dist`. For
 - assets/styles.css: shared design tokens, responsive layout and light/dark themes.
 - assets/app.js: original financial formulas, strict validation, bilingual UI and PDF export.
 - assets/gosi.js: shared GOSI calculation with the 45,000 SAR threshold, fixed 4,387.50 SAR monthly cap, payable-day proration and exact decimal ROUND_HALF_UP rounding.
-- assets/pdf.js: HALA-styled seven-page statement renderer with salary and settlement details, bilingual declarations, an employee signature page, seven editable employee/bank fields and a stable calculation snapshot.
+- assets/pdf.js: HALA-styled three-page statement renderer with salary and settlement details, bilingual declarations, an employee signature area, seven editable employee/bank fields and a stable calculation snapshot.
 - assets/legal: exact supplied bilingual declaration source, structured content and offline-rendered PDF page assets.
 - assets/brand: official HALA logo assets, local Tajawal fonts, font license and source references.
 - assets/vendor: pinned PDF library with integrity protection and license.

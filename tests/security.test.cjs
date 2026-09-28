@@ -139,7 +139,7 @@ test('stale results hidden and PDF works in both languages', async () => {
     const bytes=require('node:fs').readFileSync(await download.path());
     const {PDFDocument}=require('pdf-lib'); const pdf=await PDFDocument.load(bytes);
     assert.equal(pdf.getForm().getFields().length,7);
-    assert.equal(pdf.getPageCount(),7);
+    assert.equal(pdf.getPageCount(),3);
   }
   await p.locator('#wage').fill('9000');
   assert.equal(await p.locator('#result').isVisible(),false);
