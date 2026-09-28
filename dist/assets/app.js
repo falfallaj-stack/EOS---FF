@@ -40,6 +40,27 @@ const STRINGS = {
     monthsWord: "months",
     daysWord: "days",
     reasonLabel: "How did employment end?",
+    reasonHelpLabel: "More information about employment-ending reasons",
+    reasonHelpTitle: "Employment-ending reasons",
+    reasonHelpItems: [
+      "Employee resignation.",
+      "Termination of the contract during the probation period under Article 53 of the Labor Law.",
+      "Termination by mutual agreement under Article 74 of the Labor Law.",
+      "Termination of the employment contract by the employer under Article 80 of the Labor Law.",
+      "Expiry of the contract at the end of its term.",
+      "The employee reaching retirement age under Article 74 of the Labor Law.",
+      "Permanent closure of the establishment under Article 74 of the Labor Law.",
+      "Termination of the activity in which the employee works under Article 74 of the Labor Law.",
+      "The employee becoming unable to work under Article 79 of the Labor Law.",
+      "Termination of the contract without a legitimate reason under Article 77 of the Labor Law.",
+      "Death of the employee under Article 79 of the Labor Law.",
+      "The employee becoming unable to work due to a work injury under Article 137 of the Labor Law.",
+      "Transfer of ownership of a sole proprietorship to a new owner under Article 18 of the Labor Law.",
+      "Termination of the contract by a female employee due to childbirth under Article 87 of the Labor Law.",
+      "Termination of the contract by a female employee due to marriage under Article 87 of the Labor Law.",
+      "Death of the employer under Article 79 of the Labor Law, if the employer’s personal identity was taken into account in the employment contract.",
+      "Termination of the contract by the employee under Article 81 of the Labor Law."
+],
     optContractEnd: "( Non Renewal ) 74 - 79 - 77 - 87 - 137 - 18 - 81",
     optResignation: "Resignation",
     optTerminationCause: "80 - 53",
@@ -113,6 +134,27 @@ const STRINGS = {
     monthsWord: "أشهر",
     daysWord: "أيام",
     reasonLabel: "كيف انتهت الخدمة؟",
+    reasonHelpLabel: "مزيد من المعلومات عن أسباب انتهاء الخدمة",
+    reasonHelpTitle: "أسباب انتهاء الخدمة",
+    reasonHelpItems: [
+      "استقالة الموظف",
+      "فسخ العقد خلال فترة التجربة وفقاً للمادة 53 من نظام العمل",
+      "بإتفاق الطرفين وفقاً للمادة 74 من نظام العمل",
+      "فسخ عقد العمل من قبل صاحب العمل وفقاً للمادة 80 من نظام العمل",
+      "إنتهاء العقد بإنتهاء مدته",
+      "بلوغ العامل سن التقاعد وفقاً للمادة 74 من نظام العمل",
+      "إغلاق المنشأة نهائياً وفقاً للمادة 74 من نظام العمل",
+      "إنهاء النشاط الذي يعمل فيه العامل وفقاً للمادة 74 من نظام العمل",
+      "عجز العامل عن العمل وفقاً للمادة 79 من نظام العمل",
+      "إنهاء العقد دون سبب مشروع وفقاً للمادة 77 من نظام العمل",
+      "وفاة العامل وفقاً للمادة 79 من نظام العمل",
+      "عجز العامل عن العمل (الناتج عن إصابة العمل) وفقاً للمادة 137 من نظام العمل",
+      "إنتقال ملكية المنشأة (الفردية) إلى مالك جديد وفقاً للمادة 18 من نظام العمل",
+      "إنهاء المرأة العاملة العقد بسبب الوضع وفقاً للمادة 87 من نظام العمل",
+      "إنهاء المرأة العاملة العقد بسبب الزواج وفقاً للمادة 87 من نظام العمل",
+      "وفاة صاحب العمل وفقاً للمادة 79 من نظام العمل إذا كانت شخصيته قد روعيت في عقد العمل",
+      "فسخ العقد من قبل العامل وفقاً للمادة 81 من نظام العمل"
+],
     optContractEnd: "( عدم التجديد ) 74 - 79 - 77 - 87 - 137 - 18 - 81",
     optResignation: "استقالة",
     optTerminationCause: "80 - 53",
@@ -447,6 +489,11 @@ function setLanguage(lang){
   document.getElementById('additionalIncomeLabel').textContent = s.additionalIncomeLabel;
   document.getElementById('additionalIncome').placeholder = s.additionalIncomePlaceholder;
   document.getElementById('reasonLabelText').textContent = s.reasonLabel;
+  document.getElementById('reasonHelpToggle').setAttribute('aria-label', s.reasonHelpLabel);
+  document.getElementById('reasonHelpTitle').textContent = s.reasonHelpTitle;
+  document.querySelectorAll('#reasonHelpList li').forEach((item, index) => {
+    item.textContent = s.reasonHelpItems[index];
+  });
   document.getElementById('optContractEnd').textContent = s.optContractEnd;
   document.getElementById('optResignation').textContent = s.optResignation;
   document.getElementById('optTerminationCause').textContent = s.optTerminationCause;
@@ -589,3 +636,19 @@ document.getElementById('themeToggle').addEventListener('click', () => {
 });
 systemTheme.addEventListener('change', event => {if(!manualTheme) applyTheme(event.matches);});
 applyTheme(systemTheme.matches);
+
+// A disclosure works with touch and keyboard and does not submit the form.
+document.getElementById('reasonHelpToggle').addEventListener('click', () => {
+  const button = document.getElementById('reasonHelpToggle');
+  const panel = document.getElementById('reasonHelp');
+  panel.hidden = !panel.hidden;
+  button.setAttribute('aria-expanded', String(!panel.hidden));
+});
+document.getElementById('reasonHelp').addEventListener('keydown', event => {
+  if(event.key === 'Escape'){
+    document.getElementById('reasonHelp').hidden = true;
+    const button = document.getElementById('reasonHelpToggle');
+    button.setAttribute('aria-expanded', 'false');
+    button.focus();
+  }
+});

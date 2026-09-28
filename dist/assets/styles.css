@@ -150,3 +150,15 @@ body.lang-ar{line-height:1.8;}
 body.lang-ar input,body.lang-ar select{font-family:Tajawal,Arial,sans-serif;}
 body.lang-ar h1{line-height:1.3;}
 @media(max-width:520px){header{padding:24px;margin-block:16px;border-radius:20px;}#brandName{display:none;}.brand-logo{width:86px;height:28px;}.brand{gap:0;}.salary-details{padding:16px;}.salary-breakdown .breakdown-item{padding:8px 0;}.salary-breakdown .breakdown-item+.breakdown-item{border-top:1px solid var(--line);}}
+
+/* Employment reason disclosure: small icon with a generous touch target. */
+.reason-label-row{display:flex;align-items:center;gap:4px;}
+.reason-label-row label{min-width:0;}
+.reason-help-toggle{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:44px;height:44px;padding:10px;border:0;border-radius:50%;background:transparent;color:var(--teal);cursor:pointer;}
+.reason-help-toggle svg{width:20px;height:20px;}
+.reason-help-toggle:hover,.reason-help-toggle[aria-expanded="true"]{background:var(--surface-alt);}
+.reason-help{padding:20px;background:var(--surface-alt);border:1px solid var(--line);border-radius:12px;max-height:24rem;overflow-y:auto;scrollbar-gutter:stable;font-size:.875rem;line-height:1.7;}
+.reason-help[hidden]{display:none;}
+.reason-help h3{font-size:1rem;color:var(--ink);margin:0 0 12px;}
+.reason-help ul{margin:0;padding-inline-start:22px;}
+.reason-help li+li{margin-top:10px;}

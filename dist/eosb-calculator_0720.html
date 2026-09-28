@@ -68,10 +68,37 @@
 
     <div class="row">
       <div class="field full">
+        <div class="reason-label-row">
         <label for="reason" id="reasonLabel">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1z"/><path d="M14 3.5v4h4"/><path d="M9 13h6M9 16.5h6"/></svg>
           <span id="reasonLabelText">How did employment end?</span>
         </label>
+          <button type="button" id="reasonHelpToggle" class="reason-help-toggle" aria-expanded="false" aria-controls="reasonHelp" aria-label="More information about employment-ending reasons">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7" r=".8" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+        <div id="reasonHelp" class="reason-help" role="region" aria-labelledby="reasonHelpTitle" tabindex="0" hidden>
+          <h3 id="reasonHelpTitle">Employment-ending reasons</h3>
+          <ul id="reasonHelpList">
+            <li>Employee resignation.</li>
+            <li>Termination of the contract during the probation period under Article 53 of the Labor Law.</li>
+            <li>Termination by mutual agreement under Article 74 of the Labor Law.</li>
+            <li>Termination of the employment contract by the employer under Article 80 of the Labor Law.</li>
+            <li>Expiry of the contract at the end of its term.</li>
+            <li>The employee reaching retirement age under Article 74 of the Labor Law.</li>
+            <li>Permanent closure of the establishment under Article 74 of the Labor Law.</li>
+            <li>Termination of the activity in which the employee works under Article 74 of the Labor Law.</li>
+            <li>The employee becoming unable to work under Article 79 of the Labor Law.</li>
+            <li>Termination of the contract without a legitimate reason under Article 77 of the Labor Law.</li>
+            <li>Death of the employee under Article 79 of the Labor Law.</li>
+            <li>The employee becoming unable to work due to a work injury under Article 137 of the Labor Law.</li>
+            <li>Transfer of ownership of a sole proprietorship to a new owner under Article 18 of the Labor Law.</li>
+            <li>Termination of the contract by a female employee due to childbirth under Article 87 of the Labor Law.</li>
+            <li>Termination of the contract by a female employee due to marriage under Article 87 of the Labor Law.</li>
+            <li>Death of the employer under Article 79 of the Labor Law, if the employer’s personal identity was taken into account in the employment contract.</li>
+            <li>Termination of the contract by the employee under Article 81 of the Labor Law.</li>
+          </ul>
+        </div>
         <div class="select-wrap">
           <select id="reason">
             <option value="resignation" id="optResignation">Resignation</option>
