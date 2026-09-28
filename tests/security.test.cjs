@@ -14,6 +14,7 @@ async function page(){
   const context = await browser.newContext({reducedMotion:'reduce'});
   const p = await context.newPage();
   await p.goto(base + '/eosb-calculator_0720.html');
+  await p.selectOption('#reason','contract_end');
   await p.locator('#wage').fill('8000');
   await p.locator('#startDate').fill('2020-01-01');
   await p.locator('#endDate').fill('2024-12-31');
@@ -32,9 +33,9 @@ test('security headers, route preservation, private files and methods', async ()
   }
   assert.equal((await fetch(base, {method:'POST'})).status,405);
 });
-test('all five reasons retain expected five-year rewards, including Arabic', async () => {
+test('all three reasons retain expected five-year rewards, including Arabic', async () => {
   const p = await page();
-  const cases = {employer_termination:20000, contract_end:20000, resignation:13333.33, termination_cause:0, special_resignation:20000};
+  const cases = {resignation:13333.33, termination_cause:0, contract_end:20000};
   for(const [reason, reward] of Object.entries(cases)){
     await p.selectOption('#reason',reason); await p.click('#calcBtn');
     await p.locator('#result.show').waitFor();
@@ -115,6 +116,7 @@ test('no third-party requests, no CSP violations, injected scripts are blocked',
   p.on('request', r=>requests.push(r.url()));
   await p.goto(base);
   await p.evaluate(() => {window.cspViolations=[]; document.addEventListener('securitypolicyviolation',e=>window.cspViolations.push(e.violatedDirective));});
+  await p.selectOption('#reason','contract_end');
   await p.locator('#wage').fill('8000');
   assert.equal(await p.evaluate(() => typeof PDFLib.PDFDocument),'function');
   assert.deepEqual(await p.evaluate(() => window.cspViolations),[]);

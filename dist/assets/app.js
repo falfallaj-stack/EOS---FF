@@ -40,11 +40,9 @@ const STRINGS = {
     monthsWord: "months",
     daysWord: "days",
     reasonLabel: "How did employment end?",
-    optEmployerTermination: "Terminated by employer (not for cause)",
-    optContractEnd: "Fixed-term contract ended / not renewed",
-    optResignation: "Employee resigned",
-    optTerminationCause: "Dismissed for cause (Article 80)",
-    optSpecialResignation: "Resigned — marriage or childbirth exception",
+    optContractEnd: "( Non Renewal ) 74 - 79 - 77 - 87 - 137 - 18 - 81",
+    optResignation: "Resignation",
+    optTerminationCause: "80 - 53",
     calcBtn: "Calculate benefit",
     pdfExportBtn: "Export as PDF",
     errWage: "Enter a salary from 0.01 to 1,000,000,000 SAR, with at most two decimal places.",
@@ -66,9 +64,8 @@ const STRINGS = {
     lastEntitlementHint: "Total salary ÷ days in the final month × days worked in that month.",
     totalLabel: "Estimated payable amount",
     currencyLabel: "SAR",
-    noteEmployer: "Ended by the employer or by contract expiry, so the full entitlement under Article 84 applies regardless of service length.",
-    noteCause: "Article 80 removes end-of-service pay only for the specific causes it lists. Check that the dismissal letter actually cites one of them — if not, the full Article 84 amount likely still applies.",
-    noteSpecial: "Full entitlement is preserved under the Labor Law's exception for resignation due to marriage or childbirth, within the legally specified window — regardless of service length.",
+    noteEmployer: "The selected Non Renewal group uses the full calculated service benefit.",
+    noteCause: "The selected 80 - 53 group uses zero end-of-service benefit. Other settlement items are calculated separately.",
     noteResignUnder2: "Under 2 completed years of service, resignation carries no end-of-service entitlement (Article 85).",
     noteResign2to5: "Between 2 and 5 completed years, a resigning employee is entitled to one-third of the full amount (Article 85).",
     noteResign5to10: "Between 5 and 10 completed years, a resigning employee is entitled to two-thirds of the full amount (Article 85).",
@@ -116,11 +113,9 @@ const STRINGS = {
     monthsWord: "أشهر",
     daysWord: "أيام",
     reasonLabel: "كيف انتهت الخدمة؟",
-    optEmployerTermination: "إنهاء من قبل صاحب العمل (دون سبب تأديبي)",
-    optContractEnd: "انتهاء العقد محدد المدة / عدم التجديد",
-    optResignation: "استقالة الموظف",
-    optTerminationCause: "فصل تأديبي (المادة 80)",
-    optSpecialResignation: "استقالة — استثناء الزواج أو الوضع",
+    optContractEnd: "( عدم التجديد ) 74 - 79 - 77 - 87 - 137 - 18 - 81",
+    optResignation: "استقالة",
+    optTerminationCause: "80 - 53",
     calcBtn: "احسب المكافأة",
     pdfExportBtn: "تصدير كـ PDF",
     errWage: "أدخل راتبًا من 0.01 إلى مليار ريال، بمنزلتين عشريتين كحد أقصى.",
@@ -142,9 +137,8 @@ const STRINGS = {
     lastEntitlementHint: "إجمالي الراتب ÷ عدد أيام الشهر الأخير × عدد أيام العمل في ذلك الشهر.",
     totalLabel: "المبلغ التقديري المستحق",
     currencyLabel: "ر.س",
-    noteEmployer: "انتهت الخدمة بإنهاء من صاحب العمل أو بانتهاء العقد، لذا ينطبق الاستحقاق الكامل بموجب المادة 84 بغض النظر عن مدة الخدمة.",
-    noteCause: "لا تُسقط المادة 80 مكافأة نهاية الخدمة إلا للأسباب المحددة فيها. تأكد من أن خطاب الفصل يستند فعليًا إلى أحد هذه الأسباب — وإلا فقد ينطبق كامل استحقاق المادة 84.",
-    noteSpecial: "يُحفظ الاستحقاق الكامل بموجب استثناء نظام العمل للاستقالة بسبب الزواج أو الوضع، ضمن المدة المحددة نظامًا — بغض النظر عن مدة الخدمة.",
+    noteEmployer: "تستخدم مجموعة عدم التجديد المحددة كامل مكافأة نهاية الخدمة المحسوبة.",
+    noteCause: "تستخدم مجموعة 80 - 53 المحددة مكافأة نهاية خدمة بقيمة صفر. تُحسب بنود التسوية الأخرى بشكل منفصل.",
     noteResignUnder2: "عند أقل من سنتين كاملتين من الخدمة، لا تستحق مكافأة نهاية خدمة عند الاستقالة (المادة 85).",
     noteResign2to5: "بين سنتين و5 سنوات كاملة، يستحق الموظف المستقيل ثلث المكافأة الكاملة (المادة 85).",
     noteResign5to10: "بين 5 و10 سنوات كاملة، يستحق الموظف المستقيل ثلثي المكافأة الكاملة (المادة 85).",
@@ -323,7 +317,7 @@ function runCalculation(){
       return;
     }
   }
-  if(!['employer_termination','contract_end','resignation','termination_cause','special_resignation'].includes(reason)){
+  if(!['resignation','termination_cause','contract_end'].includes(reason)){
     errorEl.textContent = s.reasonLabel;
     errorEl.style.display = 'block';
     return;
@@ -355,12 +349,10 @@ function runCalculation(){
   let note = '';
   let noteIsZero = false;
 
-  if(reason === 'employer_termination' || reason === 'contract_end'){
+  if(reason === 'contract_end'){
     factor = 1; note = s.noteEmployer;
   } else if(reason === 'termination_cause'){
     factor = 0; noteIsZero = true; note = s.noteCause;
-  } else if(reason === 'special_resignation'){
-    factor = 1; note = s.noteSpecial;
   } else if(reason === 'resignation'){
     if(completedYears < 2){ factor = 0; noteIsZero = true; note = s.noteResignUnder2; }
     else if(completedYears < 5){ factor = 1/3; note = s.noteResign2to5; }
@@ -455,11 +447,9 @@ function setLanguage(lang){
   document.getElementById('additionalIncomeLabel').textContent = s.additionalIncomeLabel;
   document.getElementById('additionalIncome').placeholder = s.additionalIncomePlaceholder;
   document.getElementById('reasonLabelText').textContent = s.reasonLabel;
-  document.getElementById('optEmployerTermination').textContent = s.optEmployerTermination;
   document.getElementById('optContractEnd').textContent = s.optContractEnd;
   document.getElementById('optResignation').textContent = s.optResignation;
   document.getElementById('optTerminationCause').textContent = s.optTerminationCause;
-  document.getElementById('optSpecialResignation').textContent = s.optSpecialResignation;
   document.getElementById('calcBtn').textContent = s.calcBtn;
   document.getElementById('pdfExportBtn').textContent = s.pdfExportBtn;
   document.getElementById('estimatedStatementHeading').textContent = s.estimatedStatementHeading;
